@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id);
 const sky=makeSky($('sky')), scene=$('stage'), video=$('video');
 const names={auto:'自动演示',burst:'烟花绽放',gather:'星尘漩涡',ring:'指尖光环'};
 const buttons=[...document.querySelectorAll('[data-effect]')];
-let owner='auto',current='auto',pointer=null,cameraState='off',generation=0,stream,detector,detectorPromise;
+let owner='auto',current='auto',pointer=null,cameraState='off',generation=0,stream,detector;
+let quickTracker,precisionJob;
 let lastVideoTime=-1,lastDetection=0,lastSeen=0,pending='',pendingSince=0;
 function icons(){
   const paths={
@@ -34,9 +35,14 @@ function icons(){
   }
 }
 icons();
-function message(text){$('feedback').textContent=text;}
+function message(text,retry=false){
+  $('feedback').textContent=text;
+  $('retryPrecision').hidden=!retry;
+  $('cameraNotice').hidden=!text&&!retry;
+}
 function sync(){
-  const live=cameraState==='on',s=owner==='hand'?'手势 · '+names[current]:live&&owner==='auto'?'等待手掌':owner==='manual'?'手动 · '+names[current]:names.auto;
+  const waiting=detector?'等待手掌':quickTracker?'轻量模式 · 请先张开手掌':'等待精细识别';
+  const live=cameraState==='on',s=owner==='hand'?(detector?'手势 · ':'轻量手势 · ')+names[current]:live&&owner==='auto'?waiting:owner==='manual'?'手动 · '+names[current]:names.auto;
   if($('status').textContent!==s)$('status').textContent=s;
   $('indicator').classList.toggle('live',live);
   const hint=owner==='hand'?'移动手掌，牵引光迹':live?'将一只手完整放入画面':'拖动夜空，牵引光迹';
@@ -85,11 +91,33 @@ function poseOf(world,screen){
   if(angle>Math.PI/2)angle-=Math.PI;if(angle< -Math.PI/2)angle+=Math.PI;
   return {shape,x:clamp((1-avg('x')-.5)*1.28+.5),y:clamp((avg('y')-.5)*1.28+.5),amount,angle};
 }
-async function createDetector(){
-  const mp=await import('./vendor/vision_bundle.mjs'),wasm=await mp.FilesetResolver.forVisionTasks(new URL('vendor/wasm',document.baseURI).href);
-  return mp.HandLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:new URL('vendor/hand_landmarker.task',document.baseURI).href,delegate:'CPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.48,minHandPresenceConfidence:.48,minTrackingConfidence:.5});
+async function startPrecision(){
+  if (cameraState!=='on' || precisionJob || detector) return;
+  if (typeof AbortController==='undefined' || typeof WebAssembly==='undefined') {
+    message('当前浏览器使用轻量识别，张掌或握拳即可控制烟花。');
+    return;
+  }
+  const job=new AbortController();
+  precisionJob=job;
+  try {
+    const result=await loadPrecisionHands(job.signal,text=>{
+      if (precisionJob===job) message((quickTracker?'请先张开手掌。':'')+text);
+    });
+    if (precisionJob!==job || cameraState!=='on') {result.close();return;}
+    detector=result; pending=''; lastVideoTime=-1; sync(); message('');
+  } catch (err) {
+    if (precisionJob===job && !job.signal.aborted) {
+      const reason=/^(识别组件加载超时|当前浏览器未能初始化 WebAssembly|精细识别资源下载未完成|精细识别下载超时|精细识别引擎启动超时)$/.test(err.message)?err.message:'精细识别未能启动';
+      message(reason+'。可继续用轻量手势。',true);
+    }
+  } finally {
+    job.abort();
+    if (precisionJob===job) precisionJob=null;
+  }
 }
 function stopCamera(note=''){
+  precisionJob?.abort();precisionJob=null;
+  detector?.close();detector=null;quickTracker=null;
   generation++;stream?.getTracks().forEach(t=>t.stop());stream=null;video.pause();video.srcObject=null;video.hidden=true;
   cameraState='off';$('camtext').textContent='开启摄像头';$('camera').setAttribute('aria-pressed','false');
   lastVideoTime=-1;lastSeen=0;pending='';if(owner==='hand')select('auto','auto');sync();message(note);
@@ -101,35 +129,52 @@ async function toggleCamera(){
   try{
     const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}});
     if(run!==generation){acquired.getTracks().forEach(t=>t.stop());return;}
-    stream=acquired;video.srcObject=stream;await video.play();if(run!==generation)return;
-    message('正在准备本机手势识别…');
-    if(!detectorPromise)detectorPromise=createDetector().catch(e=>{detectorPromise=null;throw e;});
-    detector=await detectorPromise;if(run!==generation)return;
-    cameraState='on';video.hidden=false;lastVideoTime=-1;lastSeen=0;
+    stream=acquired;
+    if(document.hidden){stopCamera();return;}
+    video.hidden=false;video.srcObject=stream;
+    message('正在打开镜头预览…');
+    const videoStartTimer=setTimeout(()=>{if(run===generation && cameraState==='starting')stopCamera('镜头预览启动超时，请重新开启摄像头。');},12000);
+    try {await video.play();} finally {clearTimeout(videoStartTimer);}
+    if(run!==generation)return;
+    quickTracker=makeQuickHandTracker();
+    cameraState='on';lastVideoTime=-1;lastSeen=0;
     $('camtext').textContent='关闭摄像头';$('camera').setAttribute('aria-pressed','true');select('auto','auto');sync();message('');
     stream.getVideoTracks()[0].addEventListener('ended',()=>{if(run===generation)stopCamera('镜头已断开，可以拖动夜空继续体验。');},{once:true});
+    void startPrecision();
   }catch(e){
     if(run!==generation)return;const errors={NotAllowedError:'摄像头权限未开启。请在浏览器中允许访问，或直接拖动夜空。',NotReadableError:'摄像头正被其他程序占用，关闭占用后可以重试。',NotFoundError:'没有找到摄像头，可以点击下方效果，再拖动夜空。'};
     stopCamera(errors[e.name]||'手势识别启动失败。请重试，或直接拖动夜空。');
   }
 }
 function read(now){
-  if(cameraState==='on'&&video.readyState>=2&&now-lastDetection>72&&video.currentTime!==lastVideoTime){
+  if(cameraState==='on'&&video.readyState>=2&&now-lastDetection>(detector?72:110)&&video.currentTime!==lastVideoTime){
     lastDetection=now;lastVideoTime=video.currentTime;
     try{
-      const result=detector.detectForVideo(video,now),screen=result.landmarks[0];
-      if(screen&&pointer===null){
-        const p=poseOf(result.worldLandmarks?.[0]||screen,screen);lastSeen=now;
+      let p;
+      if(detector){
+        const result=detector.detectForVideo(video,now),screen=result.landmarks[0];
+        if(screen)p=poseOf(result.worldLandmarks?.[0]||screen,screen);
+      }else if(quickTracker){p=quickTracker(video);}
+      if(p&&pointer===null){
+        lastSeen=now;
         sky.move(p.x,p.y,p.amount,p.angle);
         if(p.shape!==pending){pending=p.shape;pendingSince=now;}
         if(now-pendingSince>=95)select(p.shape,'hand');
-      }else if(!screen){pending='';if(owner==='hand'&&now-lastSeen>1000)select('auto','auto');}
-    }catch{stopCamera('手势识别已中断，可以重新开启镜头。');}
+      }else if(!p){pending='';if(owner==='hand'&&now-lastSeen>1000)select('auto','auto');}
+    }catch{
+      if(detector){
+        detector.close();detector=null;pending='';sync();
+        message('精细识别已中断，已切回轻量手势。',true);
+      }else if(quickTracker){
+        quickTracker=null;message('当前浏览器无法读取轻量预览。可用触屏操控。',!precisionJob);
+      }
+    }
   }
   requestAnimationFrame(read);
 }
 $('camera').addEventListener('click',toggleCamera);requestAnimationFrame(read);
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&cameraState!=='off')stopCamera();});
+$('retryPrecision').addEventListener('click',startPrecision);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopCamera();});
 window.addEventListener('pagehide',()=>stopCamera());
 $('guide').addEventListener('click',()=>$('help').showModal());$('close').addEventListener('click',()=>$('help').close());
 $('help').addEventListener('click',e=>{const d=$('help'),r=d.getBoundingClientRect();if(e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))d.close();});
