@@ -1,34 +1,25 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d16">
-<meta name="description" content="在夜空里用手势连续操纵烟花。张手绽放，握拳聚星，捏合指尖形成光环。">
-<title>星火 Sparkfield · 指尖烟花</title><link rel="icon" href="spark.png"><link rel="stylesheet" href="studio.css">
-<script src="christmas.js" defer></script><script src="sky.js?v=palm-xmas-1" defer></script><script src="quick-hand.js" defer></script><script src="hand-loader.js" defer></script><script src="studio.js?v=palm-spread-1" defer></script>
-</head><body>
-<header class="top"><div class="shell bar"><div class="brand"><span class="logo" aria-hidden="true">✳</span><strong>星火</strong><i></i><span class="wordmark" lang="en">SPARKFIELD</span></div>
-<button class="quiet" id="guide"><canvas data-icon="book"></canvas><span>交互指南</span></button></div></header>
-<main class="shell">
-  <section class="heading">
-    <div><h1>指尖烟花</h1><p>慢慢张开五指，让烟花从掌心向外扩散。</p></div>
-    <button id="camera" class="camera" aria-pressed="false"><canvas data-icon="camera"></canvas><span id="camtext">开启摄像头</span></button>
-  </section>
-  <section class="stage" id="stage" aria-label="奶龙和圣诞树旁的实时烟花夜空">
-    <canvas id="sky" tabindex="0" aria-label="互动烟花画布。拖动或用方向键移动，空格引爆烟花。"></canvas>
-    <div class="hud"><i id="indicator"></i><span id="status">自动演示</span></div>
-    <button id="full" class="full" aria-label="全屏欣赏" title="全屏欣赏"><canvas data-icon="expand"></canvas></button>
-    <video id="video" autoplay muted playsinline webkit-playsinline x5-playsinline hidden aria-label="本机手势预览"></video>
-    <div class="stage-caption" id="hint"><span class="hintline"></span>拖动夜空，牵引光迹</div>
-    <div class="message" id="cameraNotice" hidden><span role="status" id="feedback"></span> <button type="button" id="retryPrecision" hidden>重试精细识别</button></div>
-  </section>
-  <section class="console" aria-labelledby="modesTitle"><div class="console-head"><h2 id="modesTitle">手势图谱</h2><span>点击可试演</span></div>
-    <div class="modes">
-      <button class="effect" data-effect="burst" aria-pressed="false"><canvas class="mini" data-graphic="burst"></canvas><span><strong>烟花绽放</strong><small>张开手掌</small></span><canvas class="gesture" data-icon="palm"></canvas></button>
-      <button class="effect" data-effect="gather" aria-pressed="false"><canvas class="mini" data-graphic="gather"></canvas><span><strong>星尘漩涡</strong><small>握紧拳头</small></span><canvas class="gesture" data-icon="fist"></canvas></button>
-      <button class="effect" data-effect="ring" aria-pressed="false"><canvas class="mini" data-graphic="ring"></canvas><span><strong>指尖光环</strong><small>拇指与食指捏合</small></span><canvas class="gesture" data-icon="pinch"></canvas></button>
-    </div>
-  </section>
-</main>
-<dialog id="help" aria-labelledby="helpTitle"><div class="dialoghead"><span class="logo" aria-hidden="true">✳</span><button id="close" class="full" aria-label="关闭指南"><canvas data-icon="close"></canvas></button></div>
-<h2 id="helpTitle">交互指南</h2><p>点击「开启摄像头」，允许访问后，将一只手完整放进画面。轻量模式下请把手放在单色背景前，张掌或握拳即可控制烟花。精细识别就绪后还能识别指尖捏合。镜头画面仅在本机处理。</p>
-<dl><dt>张开手掌</dt><dd>慢慢伸展、分开五指，火花就从掌心向外扩散。手停在半开的位置，烟花也保持相应大小。</dd><dt>握紧拳头</dt><dd>手指逐渐合拢时，火花会跟着收回掌心，握紧时聚成一小团旋转的星尘。</dd><dt>捏合指尖</dt><dd>拇指与食指捏合，其余手指自然展开。转动手腕，光环随之倾斜。</dd></dl><p class="help-foot">移动手掌可拖出光迹。也可以点击下方效果，再用鼠标或手指拖动夜空。键盘方向键可移动，空格键引爆。</p></dialog>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#112323"><meta name="description" content="旋转一棵挂着 64 只 Hello Kitty 的立体圣诞树。张开手掌让挂件向外散开，握拳将它们聚回树上。">
+<title>Hello Kitty 圣诞树 · 星火</title><link rel="icon" href="spark.png">
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kitty-tree.css">
+<script defer src="vendor/three.min.js"></script><script defer src="kitty-model.js"></script><script defer src="kitty-tree.js"></script>
+<script defer src="quick-hand.js"></script><script defer src="hand-loader.js"></script><script defer src="studio.js?v=kitty-tree"></script></head>
+<body class="winter"><header class="tree-header"><div class="tree-brand"><span aria-hidden="true">✧</span><h1>Hello Kitty <em>圣诞树</em></h1></div>
+<nav><a href="fireworks.html">烟花夜空</a><button id="guide" class="quiet"><canvas data-icon="book"></canvas>玩法</button></nav></header>
+<main class="tree-main"><section class="stage" id="stage" aria-label="64 只 Hello Kitty 的立体圣诞树">
+<canvas id="sky" data-scene="kitty" tabindex="0" aria-label="拖动旋转圣诞树，轻点挂件让它弹动。方向键旋转，加减键缩放。"></canvas>
+<div class="tree-info"><span class="count">64 <small>枚挂件</small></span><div class="hud"><i id="indicator"></i><span id="status">圣诞树</span></div></div>
+<button id="full" class="full" aria-label="全屏欣赏" title="全屏欣赏"><canvas data-icon="expand"></canvas></button>
+<video id="video" autoplay muted playsinline webkit-playsinline x5-playsinline hidden aria-label="本机手势预览"></video>
+<div class="tree-controls"><div id="hint" class="tree-hint"><span class="hintline"></span>拖动旋转 · 轻点挂件 · 双指缩放</div>
+<div class="dock"><div class="shapes" aria-label="挂件形态"><button data-effect="gather" aria-pressed="true">圣诞树</button><button data-effect="burst" aria-pressed="false">烟花</button><button data-effect="ring" aria-pressed="false">星环</button></div>
+<button id="camera" class="camera" aria-pressed="false"><canvas data-icon="camera"></canvas><span id="camtext">开启摄像头</span></button></div></div>
+<div class="message" id="cameraNotice" hidden><span role="status" id="feedback"></span> <button id="retryPrecision" hidden>重试精细识别</button></div>
+<p id="tree-error" hidden>当前浏览器无法绘制立体场景。可以用系统浏览器打开，或进入<a href="fireworks.html">轻量烟花夜空</a>。</p></section></main>
+<dialog id="help" aria-labelledby="helpTitle"><div class="dialoghead"><h2 id="helpTitle">玩转圣诞树</h2><button id="close" class="full" aria-label="关闭玩法"><canvas data-icon="close"></canvas></button></div>
+<dl><dt>转动与轻点</dt><dd>左右拖动看树的另一面，上下拖动改变视角。滚轮或双指缩放，点一下 Hello Kitty，看它弹动。</dd>
+<dt>用手掌放烟花</dt><dd>开启摄像头，先把整只手张开放入画面。握拳聚成圣诞树，五指越张开，挂件散得越远；停在半开就能留住这个形态。</dd>
+<dt>指尖星环</dt><dd>精细识别就绪后，用拇指和食指捏合，让 64 只挂件排成星环。也可点击下方形态按钮试演。</dd></dl>
+<p class="help-foot">镜头画面仅在本机处理。</p></dialog>
 </body></html>

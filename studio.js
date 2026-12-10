@@ -1,7 +1,18 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const sky=makeSky($('sky')), scene=$('stage'), video=$('video');
-const names={auto:'自动演示',burst:'烟花绽放',gather:'星尘漩涡',ring:'指尖光环'};
+const scene=$('stage'), video=$('video'), treeScene=$('sky').dataset.scene==='kitty';
+function createScene(){
+  if(!treeScene)return makeSky($('sky'));
+  try{return makeKittyTree($('sky'));}
+  catch(error){
+    $('tree-error').hidden=false;
+    document.querySelectorAll('.tree-controls button').forEach(button=>{button.disabled=true;});
+    console.warn('3D rendering unavailable',error);
+    return null;
+  }
+}
+const sky=createScene();
+const names=treeScene?{auto:'圣诞树',burst:'烟花散开',gather:'聚成圣诞树',ring:'指尖星环'}:{auto:'自动演示',burst:'烟花绽放',gather:'星尘漩涡',ring:'指尖光环'};
 const buttons=[...document.querySelectorAll('[data-effect]')];
 let owner='auto',current='auto',pointer=null,cameraState='off',generation=0,stream,detector;
 let quickTracker,precisionJob;
@@ -45,9 +56,10 @@ function sync(){
   const live=cameraState==='on',s=owner==='hand'?(detector?'手势 · ':'轻量手势 · ')+names[current]:live&&owner==='auto'?waiting:owner==='manual'?'手动 · '+names[current]:names.auto;
   if($('status').textContent!==s)$('status').textContent=s;
   $('indicator').classList.toggle('live',live);
-  const hint=owner==='hand'?'移动手掌，牵引光迹':live?'将一只手完整放入画面':'拖动夜空，牵引光迹';
+  const hint=owner==='hand'?(treeScene?'张掌散开 · 握拳聚回树形':'移动手掌，牵引光迹'):live?'将一只手完整放入画面':treeScene?'拖动旋转 · 轻点挂件 · 双指缩放':'拖动夜空，牵引光迹';
   if($('hint').lastChild.textContent!==hint)$('hint').lastChild.textContent=hint;
-  for(const b of buttons)b.setAttribute('aria-pressed',String(current===b.dataset.effect));
+  const selected=treeScene&&current==='auto'?'gather':current;
+  for(const b of buttons)b.setAttribute('aria-pressed',String(selected===b.dataset.effect));
 }
 function select(mode,source){
   if(current===mode&&owner===source)return;
@@ -59,6 +71,8 @@ for(const b of buttons)b.addEventListener('click',()=>{
   select(b.dataset.effect,'manual');
 });
 function aim(e){const rect=$('sky').getBoundingClientRect();sky.move((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height,.9,(e.clientX-rect.left)/rect.width*2-1);}
+if(treeScene && sky)bindTreeOrbit($('sky'),sky);
+if(!treeScene){
 $('sky').addEventListener('pointerdown',e=>{
   if(e.button!==0||pointer!==null)return;pointer=e.pointerId;$('sky').setPointerCapture(pointer);aim(e);
   if(owner==='auto'||owner==='hand')select('burst','manual');else if(current==='burst')sky.burst();
@@ -70,6 +84,7 @@ $('sky').addEventListener('keydown',e=>{
   const [x,y]=sky.center();sky.move(x+(e.key==='ArrowRight'?.05:e.key==='ArrowLeft'?-.05:0),y+(e.key==='ArrowDown'?.05:e.key==='ArrowUp'?-.05:0));
   if(owner!=='manual')select('burst','manual');if(e.key===' ')sky.burst();
 });
+}
 const clamp=n=>Math.max(0,Math.min(1,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 function poseOf(world,screen){
