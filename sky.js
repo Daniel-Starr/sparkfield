@@ -8,8 +8,10 @@ function makeSky(canvas) {
   let mode='auto',px=.53,py=.42,tx=px,ty=py,spread=.9,tilt=0,energy=0,motion=0;
   let clouds=[],comets=[],rings=[],pointerTrail=[],bolts=[];
   let orbStrength=0,ringBlend=0,starHue=275;
+  let palmCloud=null, palmOpening=0;
   const formations=Array.from({length:200},(_,i)=>({a:i*2.399963,r:Math.sqrt((i+.4)/200),z:rand(-1,1),s:rand(.4,1.45),j:Math.random()}));
   const skyColors=[332,43,271,201,18,164,300];
+  const drawChristmas=makeChristmasScene();
   const glowCache=new Map();
   function glowSprite(hue){
     const bin=(Math.round((hue+3600)%360/6)*6)%360;
@@ -64,7 +66,7 @@ function makeSky(canvas) {
     c.setTransform(dpr,0,0,dpr,0,0);background();
     if(!seeded){seeded=true;initialShow();}render(0);
   }
-  function blossom(x,y,hue,size=1,age=0,kind=0){
+  function createCloud(x,y,hue,size,age,kind){
     const narrow=width/height<1.1;
     const count=Math.round((narrow?164:256)*(.70+.28*size));
     const group={x,y,hue,size,age,life:2.85,stars:[]};
@@ -78,7 +80,11 @@ function makeSky(canvas) {
         color:'hsl('+Math.round(sh)+',99%,'+(core?77:66)+'%)',hot:'hsl('+Math.round(sh)+',100%,88%)'};
       group.stars.push(s);
     }
-    clouds.push(group);if(clouds.length>10)clouds.shift();
+    return group;
+  }
+  function blossom(x,y,hue,size=1,age=0,kind=0){
+    clouds.push(createCloud(x,y,hue,size,age,kind));
+    if(clouds.length>10)clouds.shift();
   }
   function initialShow(){
     const portrait=width/height<1;
@@ -97,10 +103,24 @@ function makeSky(canvas) {
     motion=Math.min(1,motion+Math.hypot(nx-tx,ny-ty)*4);
     tx=nx;ty=ny;spread=clamp(openness);tilt=angle;
   }
-  function effect(next){
-    if(next===mode)return;
-    if(mode==='gather'&&next==='burst'){launch(tx,ty,starHue,1.07+energy*.65,0);lastEmit=clock;}
-    else if(next==='burst'){launch(tx,ty,starHue,.83+spread*.37,0);lastEmit=clock;}
+  function effect(next,fromHand=false){
+    const usePalm=fromHand && (next==='gather' || next==='burst');
+    if(next===mode && usePalm===Boolean(palmCloud))return;
+    if(usePalm){
+      // The same sparks survive the gather/burst threshold while the hand opens and closes.
+      if(!palmCloud){
+        palmCloud=createCloud(tx,ty,327,1,1,0);
+        palmOpening=0;
+        clouds.length=0;
+        bolts.length=0;
+      }
+    }else{
+      palmCloud=null;
+      if(next==='burst'){
+        const size=mode==='gather'?1.07+energy*.65:.83+spread*.37;
+        launch(tx,ty,starHue,size,0);lastEmit=clock;
+      }
+    }
     mode=next;if(next!=='gather')energy=0;
     if(next==='auto')lastAuto=clock-.40;
   }
@@ -116,11 +136,11 @@ function makeSky(canvas) {
       glow(xx,yy,1.3+(1-p)*1.4,b.hue,f*(1-p)*.68);
     }
   }
-  function drawCloud(b){
+  function drawCloud(b,scale=unit*.45){
     const t=b.age,x=b.x*width,y=b.y*height;
     const fog=Math.sin(Math.min(t/.9,1)*Math.PI*.5)*Math.exp(-t*.93);
-    glow(x,y,unit*.47*b.size,b.hue,.35*fog);
-    glow(x,y,unit*.085*b.size,b.hue,.85*Math.exp(-t*2.1));
+    glow(x,y,scale*1.04*b.size,b.hue,.35*fog);
+    glow(x,y,scale*.19*b.size,b.hue,.85*Math.exp(-t*2.1));
     const reflection=clamp(1-t/2);
     c.globalAlpha=reflection*.21;c.fillStyle='hsl('+b.hue+',80%,64%)';
     for(let n=0;n<14;n++){
@@ -128,7 +148,7 @@ function makeSky(canvas) {
       c.fillRect(x+offset,yy,2+n*.6,.65);
     }
     c.globalAlpha=1;
-    const scale=unit*.45;
+    const shimmer=b===palmCloud?clock:t;
     for(const s of b.stars){
       if(t>s.life)continue;
       const fade=clamp(1-(t-.18)/(s.life-.12)),u=Math.max(0,t-(.32+.29*s.seed)*Math.min(1,t*6));
@@ -136,7 +156,7 @@ function makeSky(canvas) {
       const dx=x+s.vx*travel*scale,dy=y+s.vy*travel*scale+s.gravity*t*t*scale;
       const ox=x+s.vx*old*scale,oy=y+s.vy*old*scale+s.gravity*u*u*scale;
       const mx=x+s.vx*mt*scale,my=y+s.vy*mt*scale+s.gravity*mid*mid*scale;
-      const twinkle=t<.8?1:.72+.28*Math.sin(t*14+s.seed*70)**2;
+      const twinkle=t<.8?1:.72+.28*Math.sin(shimmer*14+s.seed*70)**2;
       c.strokeStyle=s.color;c.lineWidth=Math.max(.55,s.w*(1+fade*.37));c.globalAlpha=Math.sqrt(fade)*twinkle*.98;
       c.beginPath();c.moveTo(ox,oy);c.quadraticCurveTo(mx,my,dx,dy);c.stroke();
       c.globalAlpha=Math.sqrt(fade)*twinkle;c.fillStyle=s.hot;c.fillRect(dx-.65,dy-.65,s.w*1.25,s.w*1.25);
@@ -158,7 +178,8 @@ function makeSky(canvas) {
   }
   function drawOrb(){
     if(orbStrength<.008)return;
-    const x=px*width,y=py*height,ring=ringBlend,base=(.13+spread*.046)*unit;
+    const x=px*width,y=py*height,ring=ringBlend;
+    const base=palmCloud?(.032+.065*palmOpening)*unit:(.13+spread*.046)*unit;
     const rotation=clock*(.82+energy*.16),lean=tilt*.63+.16*Math.sin(clock*.65);
     const cs=Math.cos(lean),sn=Math.sin(lean);
     glow(x,y,base*(ring?2.55:2.08),starHue,.27*orbStrength);
@@ -180,6 +201,11 @@ function makeSky(canvas) {
     c.globalCompositeOperation='lighter';c.lineCap='round';
     for(const b of bolts){b.age+=dt;drawBolt(b);}bolts=bolts.filter(b=>b.age<1.4);
     for(const b of clouds){b.age+=dt;drawCloud(b);}clouds=clouds.filter(b=>b.age<b.life);
+    if(palmCloud){
+      palmCloud.x=px;
+      palmCloud.y=py;
+      drawCloud(palmCloud,Math.min(width,height)*(.025+.63*palmOpening));
+    }
     drawOrb();
     for(let i=0;i<pointerTrail.length;i++){
       const p=pointerTrail[i];p.age+=dt;
@@ -192,6 +218,7 @@ function makeSky(canvas) {
     comets=comets.filter(s=>s.age<s.life);
     if(mode!=='auto')glow(px*width,py*height,9+spread*3,starHue,.95);
     c.globalAlpha=1;c.globalCompositeOperation='source-over';
+    drawChristmas(c,width,height,palmCloud?palmOpening:.45,reduced.matches?0:clock);
   }
   function frame(ms){
     const dt=Math.min(.05,last?(ms-last)/1000:.016);last=ms;
@@ -207,13 +234,16 @@ function makeSky(canvas) {
         const dist=Math.hypot(px-oldX,py-oldY);motion*=Math.exp(-dt*4.0);
         starHue=(250+tx*120+clock*10+tilt*28)%360;
         if(dist>.00035){pointerTrail.push({x:px,y:py,hue:starHue,age:0});for(let i=0;i<Math.min(6,Math.ceil(dist*600));i++)comets.push({x:px,y:py,vx:rand(-.04,.04),vy:rand(-.065,.04),age:0,life:rand(.26,.70),r:rand(2,5),hue:starHue+rand(-22,26)});}
-        if(mode==='burst'&&clock-lastEmit>Math.max(.35,1.14-spread*.45-motion*.26)){
+        if(palmCloud){
+          palmOpening+=(spread-palmOpening)*(1-Math.exp(-dt*16));
+        }else if(mode==='burst'&&clock-lastEmit>Math.max(.35,1.14-spread*.45-motion*.26)){
           const h=(starHue+index++*27)%360;
           blossom(px+rand(-.027,.027),py+rand(-.022,.022),h,.47+spread*.76,0,index%3);lastEmit=clock;
         }
         if(mode==='gather')energy=clamp(energy+dt*.49);
       }
-      orbStrength+=((mode==='gather'||mode==='ring'?1:0)-orbStrength)*(1-Math.exp(-dt*5));
+      const orbTarget=palmCloud?clamp(1-palmOpening/.32):Number(mode==='gather'||mode==='ring');
+      orbStrength+=(orbTarget-orbStrength)*(1-Math.exp(-dt*5));
       ringBlend+=((mode==='ring'?1:0)-ringBlend)*(1-Math.exp(-dt*4));
       render(dt);
     }

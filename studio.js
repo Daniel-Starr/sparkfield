@@ -51,7 +51,7 @@ function sync(){
 }
 function select(mode,source){
   if(current===mode&&owner===source)return;
-  current=mode;owner=source;sky.effect(mode);sync();
+  current=mode;owner=source;sky.effect(mode,source==='hand');sync();
 }
 for(const b of buttons)b.addEventListener('click',()=>{
   if(current===b.dataset.effect&&owner==='manual'){select('auto','auto');return;}
@@ -80,11 +80,15 @@ function poseOf(world,screen){
     const reach=distance(world[0],t)/Math.max(.00001,distance(world[0],m));
     return straight*clamp((reach-1.01)/.60);
   });
-  const amount=clamp((fingers.reduce((a,b)=>a+b,0)/4-.04)/.91);
-  const pinch=distance(world[4],world[8])/Math.max(.00001,distance(world[5],world[17]));
+  const extension=clamp((fingers.reduce((a,b)=>a+b,0)/4-.04)/.91);
+  const palmWidth=Math.max(.00001,distance(world[5],world[17]));
+  const fingerFan=clamp((distance(world[8],world[20])/palmWidth-.68)/.9);
+  const thumbSpan=clamp((distance(world[4],world[17])/palmWidth-.7)/.9);
+  const amount=extension*(.55+.34*fingerFan+.11*thumbSpan);
+  const pinch=distance(world[4],world[8])/palmWidth;
   const otherOpen=Math.max(...fingers.slice(1));
   const ring=pinch<(current==='ring'?.44:.36)&&otherOpen>.35;
-  const shape=ring?'ring':amount<(current==='gather'?.38:.27)?'gather':'burst';
+  const shape=ring?'ring':extension<(current==='gather'?.38:.27)?'gather':'burst';
   const ids=shape==='ring'?[4,8]:[0,5,9,13,17];
   const avg=axis=>ids.reduce((n,i)=>n+screen[i][axis],0)/ids.length;
   let angle=Math.atan2(screen[5].y-screen[17].y,screen[17].x-screen[5].x);
