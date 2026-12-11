@@ -14,4 +14,4 @@
 #photoLarge{display:block;max-width:min(78vw,900px);max-height:66vh;object-fit:contain;margin:10px auto 0;border-radius:4px}
 #removePhoto{color:#e6d0bf;text-decoration:underline;text-underline-offset:3px;font-size:14px;padding:6px}
 
-#photoAlbum h3{margin:14px 0 5px;font-size:15px}#sharedPhotoStatus:empty{display:none}#photoClose{margin-left:auto}#removePhoto[hidden]{display:none}
+#photoClose{margin-left:auto}#removePhoto[hidden]{display:none}

@@ -1,8 +1,8 @@
 # 星火 · Hello Kitty 圣诞树
 
-64 只戴着红蝴蝶结的 Hello Kitty 沿螺旋树架排列，树枝之间挂着照片。对着镜头慢慢张开五指，挂件会随着手掌展开的幅度向外散成烟花。手停在半开，烟花也停在那里。握紧拳头，它们便重新聚成圣诞树。
+64 只戴着红蝴蝶结的 Hello Kitty 沿螺旋树架排列，你可以在树枝之间挂上本机照片。对着镜头慢慢张开五指，挂件会随着手掌展开的幅度向外散成烟花。手停在半开，烟花也停在那里。握紧拳头，它们便重新聚成圣诞树。
 
-**[打开圣诞树](https://daniel-starr.github.io/sparkfield/)** · 把这个链接发给朋友，就能一起欣赏树上的 11 张共享照片。
+**[打开圣诞树](https://daniel-starr.github.io/sparkfield/)**
 
 ## 怎么玩
 
@@ -20,10 +20,9 @@
 
 ## 看照片和挂照片
 
-树上默认显示小相框。轻点相框可看清晰大图，也可以点左上角「＋ 挂照片」，从相册缩略图中选一张查看。
+初次打开时相册为空。点击「＋ 挂照片」→「从相册选择」，可以把多张照片挂到树上。轻点小相框查看大图，点「从树上取下」即可移除。
 
-- **共享照片**随网页发布，每位访客都能看到。树上先加载缩略图，点开时再加载大图。
-- **本机照片**通过「＋ 挂照片」→「从相册选择」添加，支持一次选多张。照片保存在当前浏览器的 IndexedDB 中，刷新后仍可看到。打开大图后，点「从树上取下」即可移除。
+照片保存在当前设备、当前浏览器的 IndexedDB 中，刷新后仍可看到。朋友打开同一网址时会看到自己浏览器中的相册。
 
 ## 本地运行
 
@@ -44,7 +43,7 @@ python -m http.server 8000 --bind 127.0.0.1
 | `index.html`、`studio.css`、`kitty-tree.css` | 网页入口、控件与移动端布局 |
 | `kitty-model.js`、`kitty-tree.js` | Hello Kitty 模型、Three.js 场景、挂件动画与队形 |
 | `studio.js`、`quick-hand.js`、`hand-loader.js` | 摄像头控制、轻量手势识别与 MediaPipe 模型加载 |
-| `tree-photos.js`、`shared-photos/` | 相框与相册交互、共享大图及缩略图 |
+| `tree-photos.js` | 相框交互与本机相册存储 |
 | `vendor/` | Three.js、MediaPipe 运行文件、手势模型及第三方许可 |
 
 GitHub Pages 从 `main` 分支根目录发布。圣诞树的螺旋挂件造型参考了 [MochiTree](https://github.com/chong1113/mochi-tree)。
