@@ -4,9 +4,9 @@
 <title>Hello Kitty 圣诞树 · 星火</title><link rel="icon" href="spark.png">
 <link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kitty-tree.css?v=photos1">
 <script defer src="vendor/three.min.js"></script><script defer src="kitty-model.js"></script><script defer src="tree-photos.js"></script><script defer src="kitty-tree.js?v=photos1"></script>
-<script defer src="quick-hand.js"></script><script defer src="hand-loader.js"></script><script defer src="studio.js?v=tree-photos1"></script></head>
+<script defer src="quick-hand.js"></script><script defer src="hand-loader.js"></script><script defer src="studio.js?v=tree-only1"></script></head>
 <body class="winter"><header class="tree-header"><div class="tree-brand"><span aria-hidden="true">✧</span><h1>Hello Kitty <em>圣诞树</em></h1></div>
-<nav><a href="fireworks.html">烟花夜空</a><button id="guide" class="quiet"><canvas data-icon="book"></canvas>玩法</button></nav></header>
+<nav><button id="guide" class="quiet"><canvas data-icon="book"></canvas>玩法</button></nav></header>
 <main class="tree-main"><section class="stage" id="stage" aria-label="64 只 Hello Kitty 的立体圣诞树">
 <canvas id="sky" data-scene="kitty" tabindex="0" aria-label="拖动旋转圣诞树，轻点挂件让它弹动。方向键旋转，加减键缩放。"></canvas>
 <div class="tree-info"><span class="count">64 <small>枚挂件</small></span><div class="hud"><i id="indicator"></i><span id="status">圣诞树</span></div><button type="button" id="photoMenu" aria-haspopup="dialog">＋ 挂照片</button></div>
@@ -16,7 +16,7 @@
 <div class="dock"><div class="shapes" aria-label="挂件形态"><button data-effect="gather" aria-pressed="true">圣诞树</button><button data-effect="burst" aria-pressed="false">烟花</button><button data-effect="ring" aria-pressed="false">星环</button></div>
 <button id="camera" class="camera" aria-pressed="false"><canvas data-icon="camera"></canvas><span id="camtext">开启摄像头</span></button></div></div>
 <div class="message" id="cameraNotice" hidden><span role="status" id="feedback"></span> <button id="retryPrecision" hidden>重试精细识别</button></div>
-<p id="tree-error" hidden>当前浏览器无法绘制立体场景。可以用系统浏览器打开，或进入<a href="fireworks.html">轻量烟花夜空</a>。</p></section></main>
+<p id="tree-error" hidden>当前浏览器无法绘制立体场景。请使用支持 WebGL 的系统浏览器打开。</p></section></main>
 <dialog id="help" aria-labelledby="helpTitle"><div class="dialoghead"><h2 id="helpTitle">玩转圣诞树</h2><button id="close" class="full" aria-label="关闭玩法"><canvas data-icon="close"></canvas></button></div>
 <dl><dt>转动与轻点</dt><dd>左右拖动看树的另一面，上下拖动改变视角。滚轮或双指缩放，点一下 Hello Kitty，看它弹动。</dd>
 <dt>用手掌放烟花</dt><dd>开启摄像头，先把整只手张开放入画面。握拳聚成圣诞树，五指越张开，挂件散得越远；停在半开就能留住这个形态。</dd>

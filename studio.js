@@ -1,8 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
-const scene=$('stage'), video=$('video'), treeScene=$('sky').dataset.scene==='kitty';
+const scene=$('stage'), video=$('video');
 function createScene(){
-  if(!treeScene)return makeSky($('sky'));
   try{return makeKittyTree($('sky'));}
   catch(error){
     $('tree-error').hidden=false;
@@ -12,13 +11,13 @@ function createScene(){
   }
 }
 const sky=createScene();
-if(treeScene && document.getElementById('photoMenu')){
+if(document.getElementById('photoMenu')){
   document.getElementById('photoMenu').disabled=!sky;
   if(sky)void setupTreeAlbum(sky);
 }
-const names=treeScene?{auto:'圣诞树',burst:'烟花散开',gather:'聚成圣诞树',ring:'指尖星环'}:{auto:'自动演示',burst:'烟花绽放',gather:'星尘漩涡',ring:'指尖光环'};
+const names={auto:'圣诞树',burst:'烟花散开',gather:'聚成圣诞树',ring:'指尖星环'};
 const buttons=[...document.querySelectorAll('[data-effect]')];
-let owner='auto',current='auto',pointer=null,cameraState='off',generation=0,stream,detector;
+let owner='auto',current='auto',cameraState='off',generation=0,stream,detector;
 let quickTracker,precisionJob;
 let lastVideoTime=-1,lastDetection=0,lastSeen=0,pending='',pendingSince=0;
 function icons(){
@@ -36,18 +35,6 @@ function icons(){
     el.setAttribute('aria-hidden','true');el.width=el.height=72;const ctx=el.getContext('2d');ctx.scale(3,3);ctx.strokeStyle=getComputedStyle(el).color;
     ctx.lineWidth=el.classList.contains('gesture')?1.25:1.6;ctx.lineJoin=ctx.lineCap='round';ctx.stroke(new Path2D(paths[el.dataset.icon]));
   }
-  for(const el of document.querySelectorAll('[data-graphic]')){
-    el.setAttribute('aria-hidden','true');el.width=el.height=120;const c=el.getContext('2d');c.scale(2.4,2.4);c.translate(25,25);
-    let seed=23;const r=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    const type=el.dataset.graphic,h={burst:334,gather:262,ring:191}[type];
-    const glow=c.createRadialGradient(0,0,0,0,0,23);glow.addColorStop(0,'hsla('+h+',90%,55%,.34)');glow.addColorStop(1,'transparent');c.fillStyle=glow;c.fillRect(-25,-25,50,50);
-    c.rotate(type==='ring'?-.36:-.12);c.lineCap='round';
-    for(let i=0;i<105;i++){const n=r(),a=i*2.39996,rad=type==='burst'?5+n*15:type==='gather'?3+Math.sqrt(n)*16:14+n*4;
-      const ang=type==='gather'?a+n*3:a, x=Math.cos(ang)*rad,y=Math.sin(ang)*rad*(type==='ring'?.48:type==='gather'?.78:1),hue=h+n*35;
-      c.fillStyle='hsla('+hue+',100%,81%,'+(.45+r()*.52)+')';c.fillRect(x,y,.5+r()*.75,.5+r()*.75);
-      if(type==='burst'&&i%2===0){c.strokeStyle='hsla('+hue+',95%,65%,.66)';c.lineWidth=.6;c.beginPath();c.moveTo(x*.46,y*.46);c.lineTo(x,y);c.stroke();}
-    }
-  }
 }
 icons();
 function message(text,retry=false){
@@ -60,9 +47,9 @@ function sync(){
   const live=cameraState==='on',s=owner==='hand'?(detector?'手势 · ':'轻量手势 · ')+names[current]:live&&owner==='auto'?waiting:owner==='manual'?'手动 · '+names[current]:names.auto;
   if($('status').textContent!==s)$('status').textContent=s;
   $('indicator').classList.toggle('live',live);
-  const hint=owner==='hand'?(treeScene?'张掌散开 · 握拳聚回树形':'移动手掌，牵引光迹'):live?'将一只手完整放入画面':treeScene?'拖动旋转 · 轻点挂件 · 双指缩放':'拖动夜空，牵引光迹';
+  const hint=owner==='hand'?'张掌散开 · 握拳聚回树形':live?'将一只手完整放入画面':'拖动旋转 · 轻点挂件 · 双指缩放';
   if($('hint').lastChild.textContent!==hint)$('hint').lastChild.textContent=hint;
-  const selected=treeScene&&current==='auto'?'gather':current;
+  const selected=current==='auto'?'gather':current;
   for(const b of buttons)b.setAttribute('aria-pressed',String(selected===b.dataset.effect));
 }
 function select(mode,source){
@@ -74,21 +61,7 @@ for(const b of buttons)b.addEventListener('click',()=>{
   if(owner==='auto')sky.move(.5,.43,.86,0);
   select(b.dataset.effect,'manual');
 });
-function aim(e){const rect=$('sky').getBoundingClientRect();sky.move((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height,.9,(e.clientX-rect.left)/rect.width*2-1);}
-if(treeScene && sky)bindTreeOrbit($('sky'),sky);
-if(!treeScene){
-$('sky').addEventListener('pointerdown',e=>{
-  if(e.button!==0||pointer!==null)return;pointer=e.pointerId;$('sky').setPointerCapture(pointer);aim(e);
-  if(owner==='auto'||owner==='hand')select('burst','manual');else if(current==='burst')sky.burst();
-});
-$('sky').addEventListener('pointermove',e=>{if(e.pointerId===pointer)aim(e);});
-for(const event of ['pointerup','pointercancel','lostpointercapture'])$('sky').addEventListener(event,e=>{if(e.pointerId===pointer)pointer=null;});
-$('sky').addEventListener('keydown',e=>{
-  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))return;e.preventDefault();
-  const [x,y]=sky.center();sky.move(x+(e.key==='ArrowRight'?.05:e.key==='ArrowLeft'?-.05:0),y+(e.key==='ArrowDown'?.05:e.key==='ArrowUp'?-.05:0));
-  if(owner!=='manual')select('burst','manual');if(e.key===' ')sky.burst();
-});
-}
+if(sky)bindTreeOrbit($('sky'),sky);
 const clamp=n=>Math.max(0,Math.min(1,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 function poseOf(world,screen){
@@ -147,7 +120,7 @@ function stopCamera(note=''){
 }
 async function toggleCamera(){
   if(cameraState!=='off'){stopCamera();return;}
-  if(!navigator.mediaDevices?.getUserMedia||location.protocol==='file:'){message('摄像头需要在线网页或本机预览。也可以直接拖动夜空体验。');return;}
+  if(!navigator.mediaDevices?.getUserMedia||location.protocol==='file:'){message('摄像头需要在线网页或本机预览。也可以直接转动圣诞树体验。');return;}
   const run=++generation;cameraState='starting';$('camtext').textContent='取消开启';message('请允许浏览器使用摄像头。');
   try{
     const acquired=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}});
@@ -162,11 +135,11 @@ async function toggleCamera(){
     quickTracker=makeQuickHandTracker();
     cameraState='on';lastVideoTime=-1;lastSeen=0;
     $('camtext').textContent='关闭摄像头';$('camera').setAttribute('aria-pressed','true');select('auto','auto');sync();message('');
-    stream.getVideoTracks()[0].addEventListener('ended',()=>{if(run===generation)stopCamera('镜头已断开，可以拖动夜空继续体验。');},{once:true});
+    stream.getVideoTracks()[0].addEventListener('ended',()=>{if(run===generation)stopCamera('镜头已断开，可以转动圣诞树继续体验。');},{once:true});
     void startPrecision();
   }catch(e){
-    if(run!==generation)return;const errors={NotAllowedError:'摄像头权限未开启。请在浏览器中允许访问，或直接拖动夜空。',NotReadableError:'摄像头正被其他程序占用，关闭占用后可以重试。',NotFoundError:'没有找到摄像头，可以点击下方效果，再拖动夜空。'};
-    stopCamera(errors[e.name]||'手势识别启动失败。请重试，或直接拖动夜空。');
+    if(run!==generation)return;const errors={NotAllowedError:'摄像头权限未开启。请在浏览器中允许访问，或直接转动圣诞树。',NotReadableError:'摄像头正被其他程序占用，关闭占用后可以重试。',NotFoundError:'没有找到摄像头，可以点击下方效果，再转动圣诞树。'};
+    stopCamera(errors[e.name]||'手势识别启动失败。请重试，或直接转动圣诞树。');
   }
 }
 function read(now){
@@ -178,7 +151,7 @@ function read(now){
         const result=detector.detectForVideo(video,now),screen=result.landmarks[0];
         if(screen)p=poseOf(result.worldLandmarks?.[0]||screen,screen);
       }else if(quickTracker){p=quickTracker(video);}
-      if(p&&pointer===null){
+      if(p){
         lastSeen=now;
         sky.move(p.x,p.y,p.amount,p.angle);
         if(p.shape!==pending){pending=p.shape;pendingSince=now;}
