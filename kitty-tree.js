@@ -50,6 +50,7 @@ function makeKittyTree(canvas) {
   const unit=new T.Object3D(), slots=[], base=-2.72, height=5.96;
   const tiers=[16,13,11,9,7,5,3];
   const treeRadius=u=>2.47*Math.pow(Math.max(.005,1-u),.88);
+  const photos=typeof makePhotoOrnaments==='function'?makePhotoOrnaments(T,world,treeRadius,base,height):null;
   tiers.forEach((n,row)=>{
     for(let j=0;j<n;j++){
       const u=.06+row*.136+(j/n-.5)*.056;
@@ -174,7 +175,12 @@ function makeKittyTree(canvas) {
   const ray=new T.Raycaster(),ndc=new T.Vector2();
   function poke(x=aimX,y=aimY){
     ndc.set(x*2-1,1-y*2);ray.setFromCamera(ndc,camera);
+    const photoHit=photos && ray.intersectObjects(photos.meshes,false)[0];
     const hits=ray.intersectObject(kittyMesh,false);
+    if(photoHit&&(!hits.length||photoHit.distance<hits[0].distance)){
+      canvas.dispatchEvent(new CustomEvent('tree-photo',{detail:photoHit.object.userData.id}));
+      return;
+    }
     if(hits.length)slots[hits[0].instanceId].kick=1;
   }
   function frame(ms){
@@ -185,6 +191,7 @@ function makeKittyTree(canvas) {
     ring+=((mode==='ring'?1:0)-ring)*blend;
     if(!dragging&&!reduced)yaw+=dt*.10;
     world.rotation.y=yaw;
+    photos?.update(opening,ring,yaw,reduced?0:elapsed,controlled?(aimX-.5)*opening*.9:0,controlled?(.5-aimY)*opening*1.05:0);
     const dist=baseDist/zoom;
     camera.position.set(0,dist*Math.sin(pitch)+.10,dist*Math.cos(pitch));camera.lookAt(0,.10,0);
     slots.forEach((s,i)=>{
@@ -209,5 +216,5 @@ function makeKittyTree(canvas) {
   function orbitBy(dx,dy){yaw+=dx*.009;pitch=Math.max(-.12,Math.min(.57,pitch+dy*.003));}
   function zoomBy(factor){zoom=Math.max(.65,Math.min(1.85,zoom*factor));}
   resize();new ResizeObserver(resize).observe(canvas);requestAnimationFrame(frame);
-  return {move,effect,burst:poke,poke,orbitBy,zoomBy,setDragging:value=>{dragging=value;},center:()=>[aimX,aimY],get mode(){return mode;}};
+  return {move,effect,burst:poke,poke,orbitBy,zoomBy,photos,setDragging:value=>{dragging=value;},center:()=>[aimX,aimY],get mode(){return mode;}};
 }

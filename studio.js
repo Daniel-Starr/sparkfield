@@ -12,6 +12,10 @@ function createScene(){
   }
 }
 const sky=createScene();
+if(treeScene && document.getElementById('photoMenu')){
+  document.getElementById('photoMenu').disabled=!sky;
+  if(sky)void setupTreeAlbum(sky);
+}
 const names=treeScene?{auto:'圣诞树',burst:'烟花散开',gather:'聚成圣诞树',ring:'指尖星环'}:{auto:'自动演示',burst:'烟花绽放',gather:'星尘漩涡',ring:'指尖光环'};
 const buttons=[...document.querySelectorAll('[data-effect]')];
 let owner='auto',current='auto',pointer=null,cameraState='off',generation=0,stream,detector;
