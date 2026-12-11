@@ -7,7 +7,7 @@ function makePhotoOrnaments(T,world,treeRadius,base,height){
   const plane=new T.PlaneGeometry(1,1);
   let nextSlot=0;
 
-  function add(id,img){
+  function add(id,img,publicSlot){
     const ratio=Math.max(.65,Math.min(1.6,img.naturalWidth/img.naturalHeight));
     const tile=document.createElement('canvas');
     tile.width=256;tile.height=Math.round(232/ratio)+40;
@@ -22,11 +22,15 @@ function makePhotoOrnaments(T,world,treeRadius,base,height){
     const texture=new T.CanvasTexture(tile);texture.encoding=T.sRGBEncoding;
     const mat=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide,transparent:true,alphaTest:.12,toneMapped:false});
     const card=new T.Mesh(plane,mat);
-    const i=nextSlot++,a=i*2.39996-world.rotation.y,u=.12+.62*((i*.381966+.5)%1),r=treeRadius(u)+.52;
-    const length=.99;
+    const shared=publicSlot!==undefined;
+    const i=shared ? publicSlot : nextSlot++;
+    const a=i*2.39996+(shared ? .32 : -world.rotation.y);
+    const u=.12+.62*((i*.381966+(shared ? .38 : .5))%1);
+    const r=treeRadius(u)+.52;
+    const length=shared ? .79 : .99;
     card.scale.set(length,length*tile.height/tile.width,1);
     const tree=new T.Vector3(Math.sin(a)*r,base+height*u,Math.cos(a)*r);
-    const theta=i*2.39996+.32;
+    const theta=i*2.39996+(shared ? .32 : 1.48);
     // Cards travel with the three formations while remaining readable from the front.
     card.userData={id,index:i,tree,scatter:new T.Vector3(3*Math.sin(theta),2.5*Math.sin(theta*1.74),2.7*Math.cos(theta)),
       ring:new T.Vector3(2.98*Math.cos(theta),1.23*Math.sin(theta),2.55*Math.sin(theta))};
@@ -95,20 +99,41 @@ async function setupTreeAlbum(tree){
   let db,viewId=null,pending=false;
   function view(id){
     const item=items.get(id);if(!item)return;
+    el('removePhoto').hidden=item.shared;
     viewId=id;el('viewerStatus').textContent='';el('photoLarge').src=item.url;el('photoLarge').alt=item.label;
     viewer.showModal();
+  }
+  function mountImage(id,label,img,url,publicSlot){
+      const shared=publicSlot!==undefined;
+      tree?.photos?.add(id,img,publicSlot);
+      const button=document.createElement('button');
+      button.type='button';button.className='album-thumb';
+      img.alt=label;button.append(img);button.onclick=()=>view(id);
+      (shared?el('sharedPhotoList'):list).append(button);
+      items.set(id,{url,button,label,shared});
   }
   async function mount(record){
     const url=URL.createObjectURL(record.blob);
     try{
-      const img=await loadAlbumImage(url);
-      tree.photos.add(record.id,img);
-      const button=document.createElement('button');
-      button.type='button';button.className='album-thumb';
-      img.alt=record.label;button.append(img);button.onclick=()=>view(record.id);list.append(button);
-      items.set(record.id,{url,button,label:record.label});
+      mountImage(record.id,record.label,await loadAlbumImage(url),url);
     }catch(error){URL.revokeObjectURL(url);throw error;}
   }
+  async function mountShared(){
+    const tasks=Array.from({length:11},async(_,i)=>{
+      const name=String(i+1).padStart(2,'0')+'.jpg';
+      const image=await loadAlbumImage('shared-photos/thumbs/'+name);
+      return {name,image};
+    });
+    const photos=await Promise.allSettled(tasks);
+    photos.forEach((result,i)=>{
+      if(result.status!=='fulfilled')return;
+      const {name,image}=result.value;
+      mountImage('shared-'+name,'共享照片 '+(i+1),image,'shared-photos/'+name,i);
+    });
+    if(photos.some(result=>result.status==='rejected'))el('sharedPhotoStatus').textContent='有共享照片加载失败，请刷新重试。';
+  }
+  void mountShared();
+  el('photoLarge').addEventListener('error',()=>{if(viewId)el('viewerStatus').textContent='大图加载失败，请关闭后重试。';});
   el('photoMenu').onclick=()=>album.showModal();
   el('albumClose').onclick=()=>album.close();
   el('photoClose').onclick=()=>viewer.close();
@@ -144,11 +169,11 @@ async function setupTreeAlbum(tree){
   };
   el('removePhoto').onclick=async()=>{
     const id=viewId,item=items.get(id);
-    if(!item)return;
+    if(!item||item.shared)return;
     const remove=el('removePhoto');remove.disabled=true;
     try{
       if(db)await albumTransaction(db,'readwrite',store=>store.delete(id));
-      tree.photos.remove(id);item.button.remove();items.delete(id);URL.revokeObjectURL(item.url);
+      tree?.photos?.remove(id);item.button.remove();items.delete(id);URL.revokeObjectURL(item.url);
       viewer.close();feedback.textContent='已从树上取下照片。';
     }catch{el('viewerStatus').textContent='暂时无法移除，请重试。';}
     finally{remove.disabled=false;}

@@ -12,8 +12,7 @@ function createScene(){
 }
 const sky=createScene();
 if(document.getElementById('photoMenu')){
-  document.getElementById('photoMenu').disabled=!sky;
-  if(sky)void setupTreeAlbum(sky);
+  void setupTreeAlbum(sky);
 }
 const names={auto:'圣诞树',burst:'烟花散开',gather:'聚成圣诞树',ring:'指尖星环'};
 const buttons=[...document.querySelectorAll('[data-effect]')];

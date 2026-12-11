@@ -2,9 +2,9 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#112323"><meta name="description" content="旋转一棵挂着 64 只 Hello Kitty 的立体圣诞树。张开手掌让挂件向外散开，握拳将它们聚回树上。">
 <title>Hello Kitty 圣诞树 · 星火</title><link rel="icon" href="spark.png">
-<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kitty-tree.css?v=photos1">
-<script defer src="vendor/three.min.js"></script><script defer src="kitty-model.js"></script><script defer src="tree-photos.js"></script><script defer src="kitty-tree.js?v=photos1"></script>
-<script defer src="quick-hand.js"></script><script defer src="hand-loader.js"></script><script defer src="studio.js?v=tree-only1"></script></head>
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kitty-tree.css?v=shared1">
+<script defer src="vendor/three.min.js"></script><script defer src="kitty-model.js"></script><script defer src="tree-photos.js?v=shared1"></script><script defer src="kitty-tree.js?v=photos1"></script>
+<script defer src="quick-hand.js"></script><script defer src="hand-loader.js"></script><script defer src="studio.js?v=tree-shared1"></script></head>
 <body class="winter"><header class="tree-header"><div class="tree-brand"><span aria-hidden="true">✧</span><h1>Hello Kitty <em>圣诞树</em></h1></div>
 <nav><button id="guide" class="quiet"><canvas data-icon="book"></canvas>玩法</button></nav></header>
 <main class="tree-main"><section class="stage" id="stage" aria-label="64 只 Hello Kitty 的立体圣诞树">
@@ -24,8 +24,11 @@
 <p class="help-foot">镜头画面仅在本机处理。</p></dialog>
 <dialog id="photoAlbum" aria-labelledby="albumTitle">
 <div class="dialoghead"><h2 id="albumTitle">树上的照片</h2><button type="button" id="albumClose" aria-label="关闭相册">×</button></div>
-<p>选几张照片挂到树上，轻点相框就能放大。照片保存在此设备的当前浏览器中。</p>
-<div id="albumList" class="album-list"></div>
+<p>轻点相框或缩略图看大图。</p>
+<h3>共享照片</h3>
+<div id="sharedPhotoList" class="album-list" aria-label="共享照片"></div><p id="sharedPhotoStatus" role="status"></p>
+<h3>本机照片</h3><p>从相册选的照片仅保存在当前浏览器。</p>
+<div id="albumList" class="album-list" aria-label="本机照片"></div>
 <input type="file" accept="image/*" multiple id="photoFiles" hidden>
 <button type="button" class="album-action" id="choosePhotos">从相册选择</button>
 <p id="albumStatus" role="status"></p>
