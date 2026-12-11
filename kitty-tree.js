@@ -19,7 +19,8 @@ function bindTreeOrbit(canvas,tree){
   function end(e){
     if(!contacts.delete(e.pointerId))return;
     if(tapped && e.type==='pointerup'){
-      const r=canvas.getBoundingClientRect();tree.poke((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
+      const r=canvas.getBoundingClientRect();
+      tree.poke((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,e.pointerType!=='mouse');
     }
     tapped=false;tree.setDragging(contacts.size>0);
   }
@@ -173,7 +174,7 @@ function makeKittyTree(canvas) {
   function move(x,y,amount=target,angle=0){aimX=x;aimY=y;target=amount;lean=angle;}
   function effect(next,fromHand=false){mode=next;controlled=fromHand;if(!fromHand)target=next==='burst'?1:0;}
   const ray=new T.Raycaster(),ndc=new T.Vector2();
-  function poke(x=aimX,y=aimY){
+  function poke(x=aimX,y=aimY,allowNearbyPhoto=false){
     ndc.set(x*2-1,1-y*2);ray.setFromCamera(ndc,camera);
     const photoHit=photos && ray.intersectObjects(photos.meshes,false)[0];
     const hits=ray.intersectObject(kittyMesh,false);
@@ -181,7 +182,12 @@ function makeKittyTree(canvas) {
       canvas.dispatchEvent(new CustomEvent('tree-photo',{detail:photoHit.object.userData.id}));
       return;
     }
-    if(hits.length)slots[hits[0].instanceId].kick=1;
+    if(hits.length){
+      slots[hits[0].instanceId].kick=1;
+    }else if(allowNearbyPhoto){
+      const nearby=photos?.nearbyHit(ray);
+      if(nearby)canvas.dispatchEvent(new CustomEvent('tree-photo',{detail:nearby.object.userData.id}));
+    }
   }
   function frame(ms){
     requestAnimationFrame(frame);

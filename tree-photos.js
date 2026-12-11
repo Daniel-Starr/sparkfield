@@ -27,8 +27,14 @@ function makePhotoOrnaments(T,world,treeRadius,base,height){
     const a=i*2.39996+(shared ? .32 : -world.rotation.y);
     const u=.12+.62*((i*.381966+(shared ? .38 : .5))%1);
     const r=treeRadius(u)+.52;
-    const length=shared ? .79 : .99;
-    card.scale.set(length,length*tile.height/tile.width,1);
+    const width=shared ? .395 : .495;
+    card.scale.set(width,width*tile.height/tile.width,1);
+    // Keep the previous touch area around the smaller print.
+    const touchTarget=new T.Mesh(plane,mat);
+    touchTarget.visible=false;
+    touchTarget.scale.set(2,2,1);
+    touchTarget.userData.id=id;
+    card.add(touchTarget);
     const tree=new T.Vector3(Math.sin(a)*r,base+height*u,Math.cos(a)*r);
     const theta=i*2.39996+(shared ? .32 : 1.48);
     // Cards travel with the three formations while remaining readable from the front.
@@ -49,7 +55,10 @@ function makePhotoOrnaments(T,world,treeRadius,base,height){
       card.rotation.set(0,-yaw,Math.sin(time*1.3+s.index)*.046);
     }
   }
-  return {add,remove,update,meshes:group.children};
+  function nearbyHit(ray){
+    return ray.intersectObjects(group.children.map(card=>card.children[0]),false)[0];
+  }
+  return {add,remove,update,nearbyHit,meshes:group.children};
 }
 
 function openTreeAlbum(){
